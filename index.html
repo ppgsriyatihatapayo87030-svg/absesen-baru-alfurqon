@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TPQ Al-Furqon — Sistem Absensi & Progres Santri (Ustadzah Kakaci)</title>
+  <!-- Google Fonts: Nunito & Quicksand untuk nuansa ramah anak dan mudah dibaca -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'sans-serif'],
+            display: ['Quicksand', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFDF7',
+            mint: {
+              50: '#F1F8F1',
+              100: '#E8F5E9',
+              200: '#C8E6C9',
+              500: '#4CAF50',
+              600: '#388E3C',
+            },
+            pastelYellow: {
+              50: '#FFFEEB',
+              100: '#FFFDE7',
+              200: '#FFF9C4',
+              400: '#FFEE58',
+              500: '#FBC02D',
+              600: '#F57F17',
+            },
+            skySoft: {
+              50: '#F0F8FF',
+              100: '#E3F2FD',
+              200: '#BBDEFB',
+              500: '#29B6F6',
+              600: '#0288D1',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFFDF7;
+      background-image:
+        radial-gradient(#C8E6C9 1px, transparent 1px),
+        radial-gradient(#FFF9C4 1px, #FFFDF7 1px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      color: #2D3748;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .card-soft {
+      background: #FFFFFF;
+      border-radius: 1.5rem;
+      box-shadow: 0 8px 24px -4px rgba(76, 175, 80, 0.08), 0 4px 10px -2px rgba(41, 182, 246, 0.05);
+      border: 2px solid #E8F5E9;
+    }
+
+    .btn-bouncy {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .btn-bouncy:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar ramah tampilan */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFFDF7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C8E6C9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #81C784;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-mint-200 selection:text-mint-600">
+
+  <!-- Toast / Notifikasi Melayang (Pengganti alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal Konfirmasi Kustom (Pengganti confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-pastelYellow-200 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-12 h-12 rounded-2xl bg-pastelYellow-100 flex items-center justify-center text-2xl">🕌</div>
+        <h3 id="confirm-title" class="text-xl font-extrabold text-slate-800 font-display">Konfirmasi</h3>
+      </div>
+      <p id="confirm-message" class="text-slate-600 text-base leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="flex gap-3 justify-end">
+        <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 btn-bouncy">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-2xl font-bold text-white bg-mint-500 hover:bg-mint-600 shadow-md btn-bouncy">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER UTAMA -->
+  <header class="bg-white/90 backdrop-blur-md border-b-2 border-mint-100 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Logo & Judul TPQ -->
+      <div onclick="goHome()" class="flex items-center gap-3 cursor-pointer group">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-mint-100 via-pastelYellow-100 to-skySoft-100 border-2 border-mint-200 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+          <!-- Ikon Masjid Lucu & Bulan Sabit SVG -->
+          <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 8C24 14 20 20 20 26H44C44 20 40 14 32 8Z" fill="#4CAF50"/>
+            <circle cx="32" cy="6" r="2.5" fill="#FBC02D"/>
+            <rect x="16" y="26" width="32" height="24" rx="4" fill="#FFFDE7" stroke="#4CAF50" stroke-width="2.5"/>
+            <path d="M27 50V39C27 36.2386 29.2386 34 32 34C34.7614 34 37 36.2386 37 39V50H27Z" fill="#29B6F6"/>
+            <rect x="10" y="20" width="6" height="30" rx="3" fill="#81C784"/>
+            <path d="M13 14L10 20H16L13 14Z" fill="#FBC02D"/>
+            <rect x="48" y="20" width="6" height="30" rx="3" fill="#81C784"/>
+            <path d="M51 14L48 20H54L51 14Z" fill="#FBC02D"/>
+            <rect x="8" y="50" width="48" height="4" rx="2" fill="#388E3C"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-lg sm:text-xl font-black text-mint-600 font-display tracking-tight">TPQ Al-Furqon</h1>
+            <span class="hidden sm:inline-block px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-pastelYellow-100 text-pastelYellow-600 border border-pastelYellow-200">✨ Ceria & Qur'ani</span>
+          </div>
+          <p class="text-xs sm:text-sm font-semibold text-slate-500">Bimbingan Ustadzah Kakaci</p>
+        </div>
+      </div>
+
+      <!-- Tombol Navigasi Cepat -->
+      <div id="header-actions" class="flex items-center gap-2">
+        <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-200 flex items-center gap-1.5 btn-bouncy">
+          <span>🏠</span>
+          <span class="hidden sm:inline">Beranda</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main id="app-root" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+    <!-- Konten dirender dinamis oleh JavaScript -->
+  </main>
+
+  <!-- FOOTER ISLAMI HANGAT -->
+  <footer class="bg-white/80 border-t-2 border-mint-100 mt-10 py-5 px-4 text-center">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-slate-500 font-semibold">
+      <div class="flex items-center gap-2">
+        <span>🌙</span>
+        <span>TPQ Al-Furqon — Sistem Absensi & Pemantauan Progres Santri</span>
+      </div>
+      <div class="text-mint-600 font-bold">
+        Dikelola oleh Ustadzah Kakaci • Semoga menjadi amal jariyah 🤲🤍
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL FORM TAMBAH / EDIT SANTRI -->
+  <div id="santri-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border-4 border-mint-200 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🧒</span>
+          <h3 id="santri-modal-title" class="text-xl font-black text-slate-800 font-display">Tambah Santri Baru</h3>
+        </div>
+        <button onclick="closeSantriModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="santri-form" onsubmit="saveSantriForm(event)" class="space-y-4">
+        <input type="hidden" id="santri-id" />
+
+        <div>
+          <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Nama Lengkap Santri *</label>
+          <input type="text" id="santri-name" required placeholder="Contoh: Muhammad Fatih Al-Ghazali"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-mint-200 focus:border-mint-500 focus:outline-none text-base font-bold text-slate-800 bg-mint-50/30" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Jenis Kelamin</label>
+            <select id="santri-gender" class="w-full px-4 py-3 rounded-2xl border-2 border-skySoft-200 focus:border-skySoft-500 focus:outline-none text-base font-bold text-slate-800 bg-skySoft-50/30">
+              <option value="L">👦 Laki-laki (Putra)</option>
+              <option value="P">👧 Perempuan (Putri)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Kategori Tingkatan *</label>
+            <select id="santri-level" class="w-full px-4 py-3 rounded-2xl border-2 border-pastelYellow-200 focus:border-pastelYellow-500 focus:outline-none text-base font-bold text-slate-800 bg-pastelYellow-50/50">
+              <option value="Santri Kecil">🧒 Santri Kecil (Iqra / Doa & Surat Pendek)</option>
+              <option value="Hafidz & Hafidzah">📜 Hafidz & Hafidzah (Tahfidz Juz / Surat)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Bacaan Saat Ini</label>
+            <input type="text" id="santri-current-read" placeholder="Contoh: Iqra 2 Hal. 14"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-mint-200 focus:border-mint-500 focus:outline-none text-base font-bold text-slate-800" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Kode Akses Wali (4 Digit)</label>
+            <div class="flex gap-2">
+              <input type="text" id="santri-pin" maxlength="6" required placeholder="1234"
+                class="w-full px-4 py-3 rounded-2xl border-2 border-skySoft-200 focus:border-skySoft-500 focus:outline-none text-base font-black tracking-widest text-center text-skySoft-600 bg-skySoft-50" />
+              <button type="button" onclick="generateRandomPinInput()" title="Acak Kode" class="px-3.5 rounded-2xl bg-pastelYellow-100 hover:bg-pastelYellow-200 text-pastelYellow-600 font-bold border border-pastelYellow-300">
+                🎲
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 flex gap-3 justify-end">
+          <button type="button" onclick="closeSantriModal()" class="px-5 py-3 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 btn-bouncy">
+            Batal
+          </button>
+          <button type="submit" class="px-6 py-3 rounded-2xl font-extrabold text-white bg-mint-500 hover:bg-mint-600 shadow-md btn-bouncy">
+            💾 Simpan Data Santri
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL INPUT / EDIT CATATAN PROGRES HARIAN PER SANTRI -->
+  <div id="progress-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border-4 border-skySoft-200 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span id="prog-modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-1">Santri Kecil</span>
+          <h3 id="prog-modal-name" class="text-xl sm:text-2xl font-black text-slate-800 font-display">Nama Santri</h3>
+          <p id="prog-modal-date" class="text-sm font-bold text-slate-500">Tanggal: -</p>
+        </div>
+        <button onclick="closeProgressModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="progress-form" onsubmit="saveProgressForm(event)" class="space-y-4">
+        <input type="hidden" id="prog-santri-id" />
+
+        <!-- Status Kehadiran -->
+        <div class="p-4 rounded-2xl bg-mint-50/70 border-2 border-mint-100">
+          <label class="block text-sm font-extrabold text-slate-700 mb-2">1. ✅ Status Kehadiran Hari Ini</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="prog-status" value="Hadir" class="peer hidden" checked />
+              <div class="py-2.5 px-2 rounded-xl text-center font-extrabold text-sm border-2 border-slate-200 bg-white text-slate-600 peer-checked:bg-mint-500 peer-checked:text-white peer-checked:border-mint-600 transition-all">
+                😊 Hadir
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="prog-status" value="Sakit" class="peer hidden" />
+              <div class="py-2.5 px-2 rounded-xl text-center font-extrabold text-sm border-2 border-slate-200 bg-white text-slate-600 peer-checked:bg-pastelYellow-500 peer-checked:text-white peer-checked:border-pastelYellow-600 transition-all">
+                🤒 Sakit
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="prog-status" value="Izin" class="peer hidden" />
+              <div class="py-2.5 px-2 rounded-xl text-center font-extrabold text-sm border-2 border-slate-200 bg-white text-slate-600 peer-checked:bg-skySoft-500 peer-checked:text-white peer-checked:border-skySoft-600 transition-all">
+                ✉️ Izin
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="prog-status" value="Tidak Hadir" class="peer hidden" />
+              <div class="py-2.5 px-2 rounded-xl text-center font-extrabold text-sm border-2 border-slate-200 bg-white text-slate-600 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:border-rose-600 transition-all">
+                ❌ Alpa
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Progres Bacaan Santri -->
+        <div class="p-4 rounded-2xl bg-skySoft-50/70 border-2 border-skySoft-100 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📖</span>
+            <h4 class="font-extrabold text-slate-800 text-base">2. Progres Bacaan (Iqra / Hijaiyah / Al-Qur'an)</h4>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Tingkat Bacaan</label>
+              <select id="prog-read-book" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-skySoft-200 bg-white font-bold text-sm text-slate-800 focus:outline-none">
+                <option value="Huruf Hijaiyah">Huruf Hijaiyah</option>
+                <option value="Iqra 1">Iqra 1</option>
+                <option value="Iqra 2">Iqra 2</option>
+                <option value="Iqra 3">Iqra 3</option>
+                <option value="Iqra 4">Iqra 4</option>
+                <option value="Iqra 5">Iqra 5</option>
+                <option value="Iqra 6">Iqra 6</option>
+                <option value="Al-Qur'an">Al-Qur'an</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Halaman / Surat & Ayat</label>
+              <input type="text" id="prog-read-page" placeholder="Contoh: Hal. 12 / QS. Al-Baqarah: 1-10"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-skySoft-200 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-600 mb-1">Catatan Kelancaran & Makhraj</label>
+            <input type="text" id="prog-read-note" placeholder="Contoh: Alhamdulillah lancar, makhraj huruf sudah bagus"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-skySoft-200 bg-white font-semibold text-sm text-slate-800 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Progres Hafalan (Dinamis Sesuai Tingkatan Santri) -->
+        <div id="prog-hafalan-section" class="p-4 rounded-2xl bg-pastelYellow-50 border-2 border-pastelYellow-200 space-y-3">
+          <!-- Diisi dinamis via JS berdasarkan Santri Kecil vs Hafidz & Hafidzah -->
+        </div>
+
+        <div class="pt-2 flex gap-3 justify-end">
+          <button type="button" onclick="closeProgressModal()" class="px-5 py-3 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 btn-bouncy">
+            Tutup
+          </button>
+          <button type="submit" class="px-6 py-3 rounded-2xl font-extrabold text-white bg-mint-500 hover:bg-mint-600 shadow-md btn-bouncy">
+            ✨ Simpan Catatan Hari Ini
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * PENYIMPANAN & DATA AWAL (40 SANTRI TPQ AL-FURQON + CONTOH RIWAYAT)
+     *************************************************************************/
+    const STORAGE_KEY = 'tpq_alfurqon_kakaci_v1';
+
+    // Daftar 40 nama santri Islami Indonesia yang manis (Campuran Santri Kecil & Hafidz/Hafidzah)
+    const INITIAL_40_SANTRI = [
+      { name: 'Muhammad Fatih Al-Ghazali', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1001' },
+      { name: 'Aisyah Humaira Zahra', gender: 'P', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 29", pin: '1002' },
+      { name: 'Ahmad Zayd Al-Farizi', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 15', pin: '1003' },
+      { name: 'Fatimah Az-Zahra Putri', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 4 Hal. 8', pin: '1004' },
+      { name: 'Umar Abdurrahman Hakim', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 1", pin: '1005' },
+      { name: 'Khadijah Nurul Izzah', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 20', pin: '1006' },
+      { name: 'Ali Zainal Abidin', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 1 Hal. 14', pin: '1007' },
+      { name: 'Maryam Salsabila', gender: 'P', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1008' },
+      { name: 'Yusuf Ibrahim Pratama', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 5 Hal. 11', pin: '1009' },
+      { name: 'Zainab Al-Kubra', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 22', pin: '1010' },
+      { name: 'Bilal Bin Rabah Saputra', gender: 'L', level: 'Santri Kecil', currentRead: 'Huruf Hijaiyah', pin: '1011' },
+      { name: 'Hafsah Aulia Rahmah', gender: 'P', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1012' },
+      { name: 'Hamzah Asadullah', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 2", pin: '1013' },
+      { name: 'Safiyyah Khairunnisa', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 9', pin: '1014' },
+      { name: 'Salman Al-Farisi', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 4 Hal. 19', pin: '1015' },
+      { name: 'Ruqayyah Nabila', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 1 Hal. 25', pin: '1016' },
+      { name: 'Tariq Bin Ziyad', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 29", pin: '1017' },
+      { name: 'Nusaibah Ummu Umarah', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 6 Hal. 7', pin: '1018' },
+      { name: 'Khalid Bin Walid', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 5', pin: '1019' },
+      { name: 'Asma Binti Abu Bakar', gender: 'P', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1020' },
+      { name: 'Hasan Al-Basri', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 17', pin: '1021' },
+      { name: 'Husain Al-Mujtaba', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 17', pin: '1022' },
+      { name: 'Sumayyah Azzahra', gender: 'P', level: 'Santri Kecil', currentRead: 'Huruf Hijaiyah', pin: '1023' },
+      { name: 'Musa Kalimullah', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 4 Hal. 12', pin: '1024' },
+      { name: 'Hajar Siti Aminah', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 5 Hal. 3', pin: '1025' },
+      { name: 'Ismail Dzabihullah', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1026' },
+      { name: 'Sarah Al-Munawwarah', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 18', pin: '1027' },
+      { name: 'Sulaiman Al-Hakim', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 1 Hal. 10', pin: '1028' },
+      { name: 'Balqis Queensha', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 28', pin: '1029' },
+      { name: 'Daud Khalifatullah', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 1", pin: '1030' },
+      { name: 'Yasmin Al-Jannah', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 4 Hal. 24', pin: '1031' },
+      { name: 'Luqman Al-Hakim', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 6 Hal. 15', pin: '1032' },
+      { name: 'Aqila Syifa Putri', gender: 'P', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 29", pin: '1033' },
+      { name: 'Rayyan Al-Firdaus', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 11', pin: '1034' },
+      { name: 'Kayla Nadira', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 1 Hal. 19', pin: '1035' },
+      { name: 'Arkan Faeyza', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 5 Hal. 21', pin: '1036' },
+      { name: 'Mikayla Zahira', gender: 'P', level: 'Santri Kecil', currentRead: 'Iqra 2 Hal. 6', pin: '1037' },
+      { name: 'Zhafran Al-Khair', gender: 'L', level: 'Hafidz & Hafidzah', currentRead: "Al-Qur'an Juz 30", pin: '1038' },
+      { name: 'Shanum Almahyra', gender: 'P', level: 'Santri Kecil', currentRead: 'Huruf Hijaiyah', pin: '1039' },
+      { name: 'Gibran Ar-Rasyid', gender: 'L', level: 'Santri Kecil', currentRead: 'Iqra 3 Hal. 27', pin: '1040' },
+    ];
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function getPastDateISO(daysAgo) {
+      const now = new Date();
+      now.setDate(now.getDate() - daysAgo);
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatTanggalIndo(isoStr) {
+      if (!isoStr) return '-';
+      const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const bulan = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${hari[dt.getDay()]}, ${d} ${bulan[m - 1]} ${y}`;
+    }
+
+    function createDefaultState() {
+      const santriList = INITIAL_40_SANTRI.map((item, idx) => ({
+        id: 'santri-' + (idx + 1),
+        name: item.name,
+        gender: item.gender,
+        level: item.level,
+        currentRead: item.currentRead,
+        pin: item.pin,
+      }));
+
+      // Buat contoh riwayat 6 hari ke belakang agar langsung cantik saat dibuka wali santri maupun Kakaci
+      const records = {};
+      for (let d = 6; d >= 1; d--) {
+        const dateKey = getPastDateISO(d);
+        records[dateKey] = {};
+        santriList.forEach((s, index) => {
+          // Simulasi kehadiran realistis (mayoritas hadir)
+          let status = 'Hadir';
+          if ((index + d) % 19 === 0) status = 'Sakit';
+          else if ((index + d) % 23 === 0) status = 'Izin';
+          else if ((index + d) % 37 === 0) status = 'Tidak Hadir';
+
+          if (status === 'Hadir') {
+            if (s.level === 'Hafidz & Hafidzah') {
+              const surahs = ['QS. An-Naba', 'QS. An-Nazi\'at', 'QS. \'Abasa', 'QS. At-Takwir', 'QS. Al-Infitar', 'QS. Al-Mulk'];
+              records[dateKey][s.id] = {
+                status: 'Hadir',
+                readBook: "Al-Qur'an",
+                readPage: `Juz 30 • ${surahs[d % surahs.length]} Ayat 1-${5 + d}`,
+                readNote: 'Tajwid & panjang pendek bacaan sudah terjaga dengan baik.',
+                hafalanType: 'Hafidz & Hafidzah',
+                juz: 'Juz 30',
+                surahAyat: `${surahs[d % surahs.length]} (Ayat 1–${5 + d})`,
+                targetTahfidz: 'Khatam Juz 30 & Murojaah Juz 29',
+                fluency: d % 2 === 0 ? 'Mumtaz (Sangat Lancar)' : 'Jayyid Jiddan (Lancar)',
+              };
+            } else {
+              const suratPendek = ['QS. Al-Ikhlas', 'QS. Al-Falaq', 'QS. An-Nas', 'QS. Al-Kautsar', 'QS. Al-Asr', 'QS. Al-Fil'];
+              const doaHarian = ['Doa Sebelum Makan', 'Doa Kedua Orang Tua', 'Doa Masuk Masjid', 'Doa Sebelum Tidur', 'Doa Keluar Rumah', 'Doa Kebaikan Dunia Akhirat'];
+              const haditsPendek = ['Hadits Kebersihan', 'Hadits Senyum Sedekah', 'Hadits Kasih Sayang', 'Hadits Menuntut Ilmu', 'Hadits Berkata Baik', 'Hadits Niat'];
+              records[dateKey][s.id] = {
+                status: 'Hadir',
+                readBook: s.currentRead.split(' Hal')[0] || 'Iqra 2',
+                readPage: `Hal. ${8 + d}`,
+                readNote: 'Semangat mengaji, suara lantang dan ceria!',
+                hafalanType: 'Santri Kecil',
+                suratPendek: suratPendek[(index + d) % suratPendek.length],
+                doaHarian: doaHarian[(index + d) % doaHarian.length],
+                haditsPendek: haditsPendek[(index + d) % haditsPendek.length],
+                fluency: d % 3 === 0 ? 'Sangat Lancar 🌟' : 'Lancar 👍',
+              };
+            }
+          } else {
+            records[dateKey][s.id] = {
+              status: status,
+              readBook: s.currentRead.split(' Hal')[0] || 'Iqra',
+              readPage: '-',
+              readNote: status === 'Sakit' ? 'Semoga lekas sembuh ya Nak 🤲' : status === 'Izin' ? 'Izin bersama keluarga' : 'Tanpa keterangan',
+              hafalanType: s.level,
+              fluency: '-',
+            };
+          }
+        });
+      }
+
+      return {
+        adminPassword: 'kakaci123',
+        santriList,
+        records,
+      };
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = createDefaultState();
+          saveAppState(initial);
+          return initial;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        console.error('Gagal memuat data:', e);
+        return createDefaultState();
+      }
+    }
+
+    function saveAppState(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        showToast('Gagal menyimpan data ke penyimpanan browser.', 'error');
+      }
+    }
+
+    let appState = loadAppState();
+
+    // State UI Sesi Aktif
+    let uiState = {
+      view: 'landing', // 'landing' | 'admin-login' | 'admin-dashboard' | 'wali-login' | 'wali-portal'
+      adminTab: 'absensi', // 'absensi' | 'santri' | 'pengaturan'
+      selectedDate: getTodayISO(),
+      searchQuery: '',
+      filterLevel: 'ALL',
+      selectedWaliSantriId: null,
+      waliHistoryPeriod: 'harian', // 'harian' | 'mingguan' | 'bulanan'
+    };
+
+    /*************************************************************************
+     * UTILITAS NOTIFIKASI & KONFIRMASI KUSTOM
+     *************************************************************************/
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-mint-500 text-white border-mint-600',
+        info: 'bg-skySoft-500 text-white border-skySoft-600',
+        warning: 'bg-pastelYellow-500 text-slate-900 border-pastelYellow-600',
+        error: 'bg-rose-500 text-white border-rose-600',
+      };
+      const icons = { success: '🌟', info: 'ℹ️', warning: '⚠️', error: '❌' };
+
+      toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-2xl shadow-lg border-2 font-bold text-sm flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-y-0 opacity-100`;
+      toast.innerHTML = `<span class="text-lg">${icons[type]}</span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /*************************************************************************
+     * NAVIGASI UTAMA
+     *************************************************************************/
+    function goHome() {
+      uiState.view = 'landing';
+      uiState.searchQuery = '';
+      render();
+    }
+
+    function switchView(viewName) {
+      uiState.view = viewName;
+      uiState.searchQuery = '';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderHeaderActions() {
+      const headerActions = document.getElementById('header-actions');
+      if (uiState.view === 'admin-dashboard') {
+        headerActions.innerHTML = `
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pastelYellow-100 text-pastelYellow-600 font-extrabold text-xs border border-pastelYellow-200">
+            👩‍🏫 Ustadzah Kakaci
+          </span>
+          <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm border border-rose-200 flex items-center gap-1.5 btn-bouncy">
+            <span>🚪</span>
+            <span>Keluar</span>
+          </button>
+        `;
+      } else if (uiState.view === 'wali-portal') {
+        headerActions.innerHTML = `
+          <button onclick="switchView('wali-login')" class="px-3.5 py-2 rounded-xl bg-skySoft-50 hover:bg-skySoft-100 text-skySoft-600 font-bold text-sm border border-skySoft-200 flex items-center gap-1.5 btn-bouncy">
+            <span>🔄</span>
+            <span class="hidden sm:inline">Ganti Santri</span>
+          </button>
+          <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-200 flex items-center gap-1.5 btn-bouncy">
+            <span>🏠</span>
+            <span class="hidden sm:inline">Beranda</span>
+          </button>
+        `;
+      } else {
+        headerActions.innerHTML = `
+          <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 font-bold text-sm border border-mint-200 flex items-center gap-1.5 btn-bouncy">
+            <span>🏠</span>
+            <span>Beranda</span>
+          </button>
+        `;
+      }
+    }
+
+    /*************************************************************************
+     * HALAMAN 1: LANDING / BERANDA RAMAH ANAK & ISLAMI
+     *************************************************************************/
+    function renderLanding() {
+      const totalSantri = appState.santriList.length;
+      const totalHafidz = appState.santriList.filter(s => s.level === 'Hafidz & Hafidzah').length;
+      const totalKecil = appState.santriList.filter(s => s.level === 'Santri Kecil').length;
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero Banner Ceria -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-mint-100 via-pastelYellow-100 to-skySoft-100 border-4 border-white shadow-xl p-6 sm:p-10 text-center">
+            <!-- Dekorasi Bintang & Bulan -->
+            <div class="hidden sm:block absolute top-5 left-8 text-3xl float-slow">🌙</div>
+            <div class="hidden sm:block absolute top-8 right-10 text-3xl float-slow" style="animation-delay: 1s;">⭐</div>
+            <div class="hidden sm:block absolute bottom-6 left-14 text-2xl float-slow" style="animation-delay: 1.5s;">🕌</div>
+            <div class="hidden sm:block absolute bottom-6 right-14 text-2xl float-slow" style="animation-delay: 0.7s;">📖</div>
+
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 text-mint-600 font-extrabold text-xs sm:text-sm shadow-xs mb-4 border border-mint-200">
+              <span>✨</span>
+              <span>Assalamu'alaikum Warahmatullahi Wabarakatuh</span>
+            </div>
+
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-800 font-display leading-tight mb-3">
+              Selamat Datang di <span class="text-mint-600">TPQ Al-Furqon</span>
+            </h2>
+            <p class="max-w-2xl mx-auto text-slate-600 text-base sm:text-lg font-semibold leading-relaxed mb-6">
+              Sistem Absensi Harian & Pemantauan Progres Bacaan serta Hafalan Santri bersama <strong class="text-mint-600">Ustadzah Kakaci</strong>.
+            </p>
+
+            <!-- Ringkasan Jumlah Santri -->
+            <div class="inline-flex flex-wrap justify-center gap-3 sm:gap-4 bg-white/85 backdrop-blur-xs px-5 py-3 rounded-2xl border-2 border-mint-100 shadow-xs">
+              <div class="flex items-center gap-2 px-2">
+                <span class="text-xl">👨‍👩‍👧‍👦</span>
+                <div class="text-left">
+                  <div class="text-xs font-bold text-slate-400">Total Santri</div>
+                  <div class="text-base font-black text-slate-800">${totalSantri} Santri</div>
+                </div>
+              </div>
+              <div class="w-px bg-slate-200 hidden sm:block"></div>
+              <div class="flex items-center gap-2 px-2">
+                <span class="text-xl">🧒</span>
+                <div class="text-left">
+                  <div class="text-xs font-bold text-slate-400">Santri Kecil</div>
+                  <div class="text-base font-black text-skySoft-600">${totalKecil} Anak</div>
+                </div>
+              </div>
+              <div class="w-px bg-slate-200 hidden sm:block"></div>
+              <div class="flex items-center gap-2 px-2">
+                <span class="text-xl">📜</span>
+                <div class="text-left">
+                  <div class="text-xs font-bold text-slate-400">Hafidz & Hafidzah</div>
+                  <div class="text-base font-black text-pastelYellow-600">${totalHafidz} Santri</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 Pilihan Akses Utama -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Kartu 1: Portal Wali Santri -->
+            <div class="card-soft p-6 sm:p-8 flex flex-col justify-between border-skySoft-200 hover:border-skySoft-500 transition-all group">
+              <div>
+                <div class="w-16 h-16 rounded-3xl bg-skySoft-100 border-2 border-skySoft-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
+                  📱
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-skySoft-100 text-skySoft-600 font-extrabold text-xs mb-2">
+                  UNTUK ORANG TUA / WALI SANTRI
+                </span>
+                <h3 class="text-2xl font-black text-slate-800 font-display mb-2">
+                  Portal Wali Santri
+                </h3>
+                <p class="text-slate-600 text-base font-semibold leading-relaxed mb-6">
+                  Pantau kehadiran anak (harian, mingguan, bulanan) serta baca catatan perkembangan bacaan Iqra/Al-Qur'an dan hafalan dari Ustadzah Kakaci dengan mudah lewat HP.
+                </p>
+              </div>
+              <button onclick="switchView('wali-login')"
+                class="w-full py-4 px-6 rounded-2xl bg-skySoft-500 hover:bg-skySoft-600 text-white font-extrabold text-lg shadow-lg shadow-skySoft-500/25 flex items-center justify-center gap-2.5 btn-bouncy">
+                <span>🔍</span>
+                <span>Lihat Progres Anak Saya</span>
+              </button>
+            </div>
+
+            <!-- Kartu 2: Ruang Khusus Ustadzah Kakaci -->
+            <div class="card-soft p-6 sm:p-8 flex flex-col justify-between border-mint-200 hover:border-mint-500 transition-all group">
+              <div>
+                <div class="w-16 h-16 rounded-3xl bg-mint-100 border-2 border-mint-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
+                  🔐
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-pastelYellow-100 text-pastelYellow-600 font-extrabold text-xs mb-2">
+                  KHUSUS PENGELOLA TPQ
+                </span>
+                <h3 class="text-2xl font-black text-slate-800 font-display mb-2">
+                  Ruang Khusus Ustadzah Kakaci
+                </h3>
+                <p class="text-slate-600 text-base font-semibold leading-relaxed mb-6">
+                  Dilindungi kata sandi khusus Kakaci untuk mencatat absensi harian, mengisi progres bacaan & hafalan, serta mengelola daftar 40 santri TPQ Al-Furqon.
+                </p>
+              </div>
+              <button onclick="switchView('admin-login')"
+                class="w-full py-4 px-6 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-extrabold text-lg shadow-lg shadow-mint-500/25 flex items-center justify-center gap-2.5 btn-bouncy">
+                <span>👩‍🏫</span>
+                <span>Masuk Ruang Kakaci</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * HALAMAN 2: LOGIN RUANG KHUSUS USTADZAH KAKACI
+     *************************************************************************/
+    function renderAdminLogin() {
+      return `
+        <div class="max-w-md mx-auto">
+          <div class="card-soft p-6 sm:p-8 border-4 border-mint-200 text-center">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-mint-100 to-pastelYellow-100 border-2 border-mint-200 flex items-center justify-center text-4xl mb-4 shadow-xs">
+              👩‍🏫
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 font-display mb-1">Ruang Khusus Kakaci</h2>
+            <p class="text-sm font-semibold text-slate-500 mb-6">Masukkan kata sandi khusus untuk mengelola data TPQ Al-Furqon</p>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4 text-left">
+              <div>
+                <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Kata Sandi Ustadzah Kakaci</label>
+                <input type="password" id="admin-pass-input" required autofocus placeholder="Masukkan kata sandi..."
+                  class="w-full px-4 py-3.5 rounded-2xl border-2 border-mint-200 focus:border-mint-500 focus:outline-none text-lg font-bold text-slate-800 bg-mint-50/30" />
+              </div>
+
+              <div class="p-3 rounded-2xl bg-pastelYellow-50 border border-pastelYellow-200 text-xs font-bold text-pastelYellow-600 flex items-center gap-2">
+                <span>💡</span>
+                <span>Kata sandi awal: <code class="px-1.5 py-0.5 bg-white rounded border border-pastelYellow-300 font-black">kakaci123</code> (dapat diubah di Pengaturan)</span>
+              </div>
+
+              <button type="submit"
+                class="w-full py-3.5 px-6 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-extrabold text-lg shadow-lg shadow-mint-500/25 btn-bouncy">
+                🔓 Buka Ruang Kakaci
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-pass-input').value.trim();
+      if (input === appState.adminPassword) {
+        showToast('Ahlan wa Sahlan, Ustadzah Kakaci! 🌷', 'success');
+        uiState.view = 'admin-dashboard';
+        uiState.adminTab = 'absensi';
+        render();
+      } else {
+        showToast('Kata sandi belum tepat, silakan coba lagi ya Kakaci.', 'error');
+      }
+    }
+
+    /*************************************************************************
+     * HALAMAN 3: DASHBOARD USTADZAH KAKACI (ABSENSI, 40 SANTRI, PENGATURAN)
+     *************************************************************************/
+    function renderAdminDashboard() {
+      const dateRecords = appState.records[uiState.selectedDate] || {};
+      let countHadir = 0, countSakit = 0, countIzin = 0, countAlpa = 0;
+
+      appState.santriList.forEach(s => {
+        const rec = dateRecords[s.id];
+        if (rec) {
+          if (rec.status === 'Hadir') countHadir++;
+          else if (rec.status === 'Sakit') countSakit++;
+          else if (rec.status === 'Izin') countIzin++;
+          else if (rec.status === 'Tidak Hadir') countAlpa++;
+        }
+      });
+
+      return `
+        <div class="space-y-6">
+          <!-- Banner Sambutan & Tab Navigasi Kakaci -->
+          <div class="card-soft p-5 sm:p-6 bg-gradient-to-r from-mint-50 via-white to-pastelYellow-50">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-2xl">🌷</span>
+                  <h2 class="text-xl sm:text-2xl font-black text-slate-800 font-display">Ruang Kerja Ustadzah Kakaci</h2>
+                </div>
+                <p class="text-sm font-semibold text-slate-500">Kelola absensi harian, catatan mengaji, dan hafalan ${appState.santriList.length} santri TPQ Al-Furqon</p>
+              </div>
+
+              <!-- Tab Menu -->
+              <div class="flex flex-wrap gap-2">
+                <button onclick="setAdminTab('absensi')"
+                  class="px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 transition-all btn-bouncy ${uiState.adminTab === 'absensi' ? 'bg-mint-500 text-white shadow-md' : 'bg-white text-slate-600 border-2 border-mint-100 hover:bg-mint-50'}">
+                  <span>📋</span>
+                  <span>Absensi & Progres</span>
+                </button>
+                <button onclick="setAdminTab('santri')"
+                  class="px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 transition-all btn-bouncy ${uiState.adminTab === 'santri' ? 'bg-skySoft-500 text-white shadow-md' : 'bg-white text-slate-600 border-2 border-skySoft-100 hover:bg-skySoft-50'}">
+                  <span>🧒</span>
+                  <span>Data Santri (${appState.santriList.length})</span>
+                </button>
+                <button onclick="setAdminTab('pengaturan')"
+                  class="px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 transition-all btn-bouncy ${uiState.adminTab === 'pengaturan' ? 'bg-pastelYellow-500 text-slate-900 shadow-md' : 'bg-white text-slate-600 border-2 border-pastelYellow-200 hover:bg-pastelYellow-50'}">
+                  <span>⚙️</span>
+                  <span>Sandi & Backup</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${uiState.adminTab === 'absensi' ? renderAdminAbsensiTab(countHadir, countSakit, countIzin, countAlpa) : ''}
+          ${uiState.adminTab === 'santri' ? renderAdminSantriTab() : ''}
+          ${uiState.adminTab === 'pengaturan' ? renderAdminSettingsTab() : ''}
+        </div>
+      `;
+    }
+
+    function setAdminTab(tab) {
+      uiState.adminTab = tab;
+      uiState.searchQuery = '';
+      render();
+    }
+
+    /* TAB 3A: ABSENSI & PROGRES HARIAN */
+    function renderAdminAbsensiTab(countHadir, countSakit, countIzin, countAlpa) {
+      const dateRecords = appState.records[uiState.selectedDate] || {};
+      const filtered = appState.santriList.filter(s => {
+        const matchText = s.name.toLowerCase().includes(uiState.searchQuery.toLowerCase());
+        const matchLevel = uiState.filterLevel === 'ALL' || s.level === uiState.filterLevel;
+        return matchText && matchLevel;
+      });
+
+      return `
+        <div class="space-y-5">
+          <!-- Kontrol Tanggal & Ringkasan Harian -->
+          <div class="card-soft p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
+                  <span>📅</span>
+                  <span>Pilih Tanggal:</span>
+                </label>
+                <input type="date" value="${uiState.selectedDate}" onchange="changeAdminDate(this.value)"
+                  class="px-4 py-2.5 rounded-2xl border-2 border-mint-200 font-extrabold text-slate-800 bg-mint-50/40 focus:border-mint-500 focus:outline-none" />
+                <span class="text-sm font-bold text-mint-600 bg-mint-50 px-3 py-1.5 rounded-xl border border-mint-200">
+                  ${formatTanggalIndo(uiState.selectedDate)}
+                </span>
+              </div>
+
+              <button onclick="markAllPresentToday()"
+                class="px-4 py-2.5 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 btn-bouncy">
+                <span>✅</span>
+                <span>Tandai Semua Hadir</span>
+              </button>
+            </div>
+
+            <!-- Statistik Mini Hari Ini -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <div class="p-3 rounded-2xl bg-mint-100/80 border border-mint-200 flex items-center justify-between">
+                <span class="text-sm font-extrabold text-mint-600">😊 Hadir</span>
+                <span class="text-xl font-black text-mint-600">${countHadir}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-pastelYellow-100 border border-pastelYellow-200 flex items-center justify-between">
+                <span class="text-sm font-extrabold text-pastelYellow-600">🤒 Sakit</span>
+                <span class="text-xl font-black text-pastelYellow-600">${countSakit}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-skySoft-100 border border-skySoft-200 flex items-center justify-between">
+                <span class="text-sm font-extrabold text-skySoft-600">✉️ Izin</span>
+                <span class="text-xl font-black text-skySoft-600">${countIzin}</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+                <span class="text-sm font-extrabold text-rose-600">❌ Tidak Hadir</span>
+                <span class="text-xl font-black text-rose-600">${countAlpa}</span>
+              </div>
+            </div>
+
+            <!-- Pencarian & Filter Tingkatan -->
+            <div class="flex flex-col sm:flex-row gap-3 pt-1">
+              <div class="relative flex-1">
+                <span class="absolute left-3.5 top-3 text-slate-400">🔍</span>
+                <input type="text" value="${uiState.searchQuery}" oninput="updateSearch(this.value)" placeholder="Cari nama santri..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-mint-500 focus:outline-none font-bold text-sm" />
+              </div>
+              <select onchange="updateFilterLevel(this.value)"
+                class="px-4 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-mint-500 focus:outline-none font-bold text-sm bg-white">
+                <option value="ALL" ${uiState.filterLevel === 'ALL' ? 'selected' : ''}>Semua Tingkatan (${appState.santriList.length})</option>
+                <option value="Santri Kecil" ${uiState.filterLevel === 'Santri Kecil' ? 'selected' : ''}>🧒 Santri Kecil</option>
+                <option value="Hafidz & Hafidzah" ${uiState.filterLevel === 'Hafidz & Hafidzah' ? 'selected' : ''}>📜 Hafidz & Hafidzah</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Daftar Santri untuk Absensi & Catatan Progres -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${filtered.map((s, idx) => {
+              const rec = dateRecords[s.id] || {};
+              const status = rec.status || '';
+              const isHafidz = s.level === 'Hafidz & Hafidzah';
+              const hasProgressNote = rec.readPage || rec.surahAyat || rec.suratPendek || rec.doaHarian;
+
+              return `
+                <div class="card-soft p-4 sm:p-5 flex flex-col justify-between gap-3 hover:border-mint-400 transition-all">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl ${s.gender === 'P' ? 'bg-pink-100 text-pink-600' : 'bg-skySoft-100 text-skySoft-600'} flex items-center justify-center font-black text-base shrink-0">
+                          ${s.gender === 'P' ? '👧' : '👦'}
+                        </div>
+                        <div>
+                          <h4 class="font-black text-slate-800 text-base leading-snug">${s.name}</h4>
+                          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${isHafidz ? 'bg-pastelYellow-100 text-pastelYellow-600 border border-pastelYellow-200' : 'bg-skySoft-100 text-skySoft-600 border border-skySoft-200'}">
+                              ${isHafidz ? '📜 Hafidz & Hafidzah' : '🧒 Santri Kecil'}
+                            </span>
+                            <span class="text-xs font-bold text-slate-400">• ${s.currentRead}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Tombol Cepat Status Kehadiran -->
+                    <div class="grid grid-cols-4 gap-1.5 my-3">
+                      ${['Hadir', 'Sakit', 'Izin', 'Tidak Hadir'].map(st => {
+                        const active = status === st;
+                        const labelShort = st === 'Tidak Hadir' ? 'Alpa' : st;
+                        const icon = st === 'Hadir' ? '😊' : st === 'Sakit' ? '🤒' : st === 'Izin' ? '✉️' : '❌';
+                        let activeCls = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                        if (active) {
+                          if (st === 'Hadir') activeCls = 'bg-mint-500 text-white border-mint-600 shadow-xs';
+                          if (st === 'Sakit') activeCls = 'bg-pastelYellow-500 text-white border-pastelYellow-600 shadow-xs';
+                          if (st === 'Izin') activeCls = 'bg-skySoft-500 text-white border-skySoft-600 shadow-xs';
+                          if (st === 'Tidak Hadir') activeCls = 'bg-rose-500 text-white border-rose-600 shadow-xs';
+                        }
+                        return `
+                          <button type="button" onclick="quickSetAttendance('${s.id}', '${st}')"
+                            class="py-2 px-1 rounded-xl border-2 text-xs font-extrabold transition-all btn-bouncy ${activeCls}">
+                            ${icon} ${labelShort}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+
+                    <!-- Ringkasan Progres Hari Ini (jika sudah diisi) -->
+                    ${hasProgressNote ? `
+                      <div class="p-2.5 rounded-xl bg-mint-50/70 border border-mint-200 text-xs space-y-1 text-slate-700">
+                        <div class="font-extrabold text-mint-600">📖 Bacaan: ${rec.readBook || ''} ${rec.readPage || ''}</div>
+                        ${isHafidz
+                          ? `<div class="font-bold text-pastelYellow-600">🕌 Tahfidz: ${rec.juz || ''} ${rec.surahAyat || ''} (${rec.fluency || ''})</div>`
+                          : `<div class="font-bold text-skySoft-600">🕌 Hafalan: ${rec.suratPendek || '-'} | ${rec.doaHarian || '-'}</div>`
+                        }
+                      </div>
+                    ` : `
+                      <div class="p-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs font-semibold text-slate-400 text-center">
+                        Belum ada catatan bacaan & hafalan pada tanggal ini
+                      </div>
+                    `}
+                  </div>
+
+                  <button type="button" onclick="openProgressModal('${s.id}')"
+                    class="w-full py-2.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all btn-bouncy ${hasProgressNote ? 'bg-skySoft-100 text-skySoft-600 hover:bg-skySoft-200 border border-skySoft-200' : 'bg-pastelYellow-100 text-pastelYellow-600 hover:bg-pastelYellow-200 border border-pastelYellow-300'}">
+                    <span>✏️</span>
+                    <span>${hasProgressNote ? 'Edit Catatan Bacaan & Hafalan' : 'Isi Progres Bacaan & Hafalan'}</span>
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function changeAdminDate(newDate) {
+      if (!newDate) return;
+      uiState.selectedDate = newDate;
+      render();
+    }
+
+    function updateSearch(val) {
+      uiState.searchQuery = val;
+      render();
+    }
+
+    function updateFilterLevel(val) {
+      uiState.filterLevel = val;
+      render();
+    }
+
+    function quickSetAttendance(santriId, status) {
+      if (!appState.records[uiState.selectedDate]) {
+        appState.records[uiState.selectedDate] = {};
+      }
+      const existing = appState.records[uiState.selectedDate][santriId] || {};
+      appState.records[uiState.selectedDate][santriId] = {
+        ...existing,
+        status: status,
+      };
+      saveAppState(appState);
+      render();
+    }
+
+    function markAllPresentToday() {
+      showConfirmDialog(
+        'Tandai Semua Santri Hadir?',
+        `Semua santri (${appState.santriList.length} anak) pada tanggal ${formatTanggalIndo(uiState.selectedDate)} akan ditandai Hadir.`,
+        () => {
+          if (!appState.records[uiState.selectedDate]) {
+            appState.records[uiState.selectedDate] = {};
+          }
+          appState.santriList.forEach(s => {
+            const existing = appState.records[uiState.selectedDate][s.id] || {};
+            appState.records[uiState.selectedDate][s.id] = {
+              ...existing,
+              status: 'Hadir',
+            };
+          });
+          saveAppState(appState);
+          showToast('Alhamdulillah, semua santri ditandai Hadir! 🌟', 'success');
+          render();
+        }
+      );
+    }
+
+    /* MODAL PROGRES BACAAN & HAFALAN */
+    function openProgressModal(santriId) {
+      const santri = appState.santriList.find(s => s.id === santriId);
+      if (!santri) return;
+
+      const dateRecords = appState.records[uiState.selectedDate] || {};
+      const rec = dateRecords[santriId] || {};
+
+      document.getElementById('prog-santri-id').value = santri.id;
+      document.getElementById('prog-modal-name').textContent = santri.name;
+      document.getElementById('prog-modal-date').textContent = `📅 ${formatTanggalIndo(uiState.selectedDate)}`;
+
+      const badge = document.getElementById('prog-modal-badge');
+      const isHafidz = santri.level === 'Hafidz & Hafidzah';
+      badge.textContent = isHafidz ? '📜 Hafidz & Hafidzah' : '🧒 Santri Kecil';
+      badge.className = `inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-1 ${isHafidz ? 'bg-pastelYellow-100 text-pastelYellow-600' : 'bg-skySoft-100 text-skySoft-600'}`;
+
+      // Set Status Radio
+      const targetStatus = rec.status || 'Hadir';
+      const radios = document.querySelectorAll('input[name="prog-status"]');
+      radios.forEach(r => { r.checked = (r.value === targetStatus); });
+
+      // Set Progres Bacaan
+      const defaultBook = santri.currentRead.split(' Hal')[0] || 'Iqra 1';
+      const bookSelect = document.getElementById('prog-read-book');
+      const validOptions = Array.from(bookSelect.options).map(o => o.value);
+      bookSelect.value = rec.readBook || (validOptions.includes(defaultBook) ? defaultBook : (isHafidz ? "Al-Qur'an" : 'Iqra 1'));
+      document.getElementById('prog-read-page').value = rec.readPage || '';
+      document.getElementById('prog-read-note').value = rec.readNote || '';
+
+      // Render Bagian Hafalan Sesuai Tingkatan
+      const hafalanContainer = document.getElementById('prog-hafalan-section');
+      if (isHafidz) {
+        hafalanContainer.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📜</span>
+            <h4 class="font-extrabold text-slate-800 text-base">3. Progres Tahfidz (Hafidz & Hafidzah)</h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Juz Hafalan</label>
+              <input type="text" id="prog-juz" value="${rec.juz || 'Juz 30'}" placeholder="Contoh: Juz 30 / Juz 29"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Nama Surat & Ayat</label>
+              <input type="text" id="prog-surah-ayat" value="${rec.surahAyat || ''}" placeholder="Contoh: QS. An-Naba Ayat 1-15"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Target Tahfidz</label>
+              <input type="text" id="prog-target" value="${rec.targetTahfidz || 'Khatam Juz 30'}" placeholder="Contoh: Setoran 1 halaman / pekan"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-semibold text-sm text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Predikat Kelancaran</label>
+              <select id="prog-fluency" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none">
+                <option value="Mumtaz (Sangat Lancar)" ${rec.fluency === 'Mumtaz (Sangat Lancar)' ? 'selected' : ''}>🌟 Mumtaz (Sangat Lancar)</option>
+                <option value="Jayyid Jiddan (Lancar)" ${rec.fluency === 'Jayyid Jiddan (Lancar)' ? 'selected' : ''}>✨ Jayyid Jiddan (Lancar)</option>
+                <option value="Jayyid (Cukup Lancar)" ${rec.fluency === 'Jayyid (Cukup Lancar)' ? 'selected' : ''}>👍 Jayyid (Cukup Lancar)</option>
+                <option value="Perlu Murojaah" ${rec.fluency === 'Perlu Murojaah' ? 'selected' : ''}>🔄 Perlu Murojaah</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else {
+        hafalanContainer.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧒</span>
+            <h4 class="font-extrabold text-slate-800 text-base">3. Progres Hafalan Santri Kecil</h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Surat Pendek (Juz Amma)</label>
+              <input type="text" id="prog-surat-pendek" value="${rec.suratPendek || ''}" placeholder="Contoh: QS. Al-Ikhlas / Al-Kautsar"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Doa Harian</label>
+              <input type="text" id="prog-doa-harian" value="${rec.doaHarian || ''}" placeholder="Contoh: Doa Kedua Orang Tua"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Hadits Pendek</label>
+              <input type="text" id="prog-hadits-pendek" value="${rec.haditsPendek || ''}" placeholder="Contoh: Hadits Senyum Itu Sedekah"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-600 mb-1">Kelancaran Hafalan</label>
+              <select id="prog-fluency" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pastelYellow-300 bg-white font-bold text-sm text-slate-800 focus:outline-none">
+                <option value="Sangat Lancar 🌟" ${rec.fluency === 'Sangat Lancar 🌟' ? 'selected' : ''}>🌟 Sangat Lancar</option>
+                <option value="Lancar 👍" ${rec.fluency === 'Lancar 👍' ? 'selected' : ''}>👍 Lancar</option>
+                <option value="Masih Belajar Semangat 💪" ${rec.fluency === 'Masih Belajar Semangat 💪' ? 'selected' : ''}>💪 Masih Belajar Semangat</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }
+
+      const modal = document.getElementById('progress-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProgressModal() {
+      const modal = document.getElementById('progress-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProgressForm(e) {
+      e.preventDefault();
+      const santriId = document.getElementById('prog-santri-id').value;
+      const santri = appState.santriList.find(s => s.id === santriId);
+      if (!santri) return;
+
+      const selectedStatus = document.querySelector('input[name="prog-status"]:checked').value;
+      const readBook = document.getElementById('prog-read-book').value;
+      const readPage = document.getElementById('prog-read-page').value.trim();
+      const readNote = document.getElementById('prog-read-note').value.trim();
+
+      const isHafidz = santri.level === 'Hafidz & Hafidzah';
+      let recordObj = {
+        status: selectedStatus,
+        readBook,
+        readPage,
+        readNote,
+        hafalanType: santri.level,
+      };
+
+      if (isHafidz) {
+        recordObj.juz = document.getElementById('prog-juz').value.trim();
+        recordObj.surahAyat = document.getElementById('prog-surah-ayat').value.trim();
+        recordObj.targetTahfidz = document.getElementById('prog-target').value.trim();
+        recordObj.fluency = document.getElementById('prog-fluency').value;
+      } else {
+        recordObj.suratPendek = document.getElementById('prog-surat-pendek').value.trim();
+        recordObj.doaHarian = document.getElementById('prog-doa-harian').value.trim();
+        recordObj.haditsPendek = document.getElementById('prog-hadits-pendek').value.trim();
+        recordObj.fluency = document.getElementById('prog-fluency').value;
+      }
+
+      if (!appState.records[uiState.selectedDate]) {
+        appState.records[uiState.selectedDate] = {};
+      }
+      appState.records[uiState.selectedDate][santriId] = recordObj;
+
+      // Perbarui bacaan terakhir santri jika diisi
+      if (readPage) {
+        santri.currentRead = `${readBook} ${readPage}`;
+      }
+
+      saveAppState(appState);
+      closeProgressModal();
+      showToast(`Catatan progres ${santri.name} berhasil disimpan! ✨`, 'success');
+      render();
+    }
+
+    /* TAB 3B: KELOLA DATA 40 SANTRI */
+    function renderAdminSantriTab() {
+      const filtered = appState.santriList.filter(s =>
+        s.name.toLowerCase().includes(uiState.searchQuery.toLowerCase()) ||
+        s.pin.includes(uiState.searchQuery)
+      );
+
+      return `
+        <div class="space-y-5">
+          <div class="card-soft p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="relative flex-1">
+              <span class="absolute left-3.5 top-3 text-slate-400">🔍</span>
+              <input type="text" value="${uiState.searchQuery}" oninput="updateSearch(this.value)"
+                placeholder="Cari nama santri atau kode akses..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-skySoft-200 focus:border-skySoft-500 focus:outline-none font-bold text-sm" />
+            </div>
+            <button onclick="openSantriModal()"
+              class="px-5 py-3 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 btn-bouncy">
+              <span>➕</span>
+              <span>Tambah Santri Baru</span>
+            </button>
+          </div>
+
+          <div class="card-soft overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-mint-50 border-b-2 border-mint-100 text-xs font-black text-slate-600 uppercase">
+                    <th class="py-3.5 px-4">No</th>
+                    <th class="py-3.5 px-4">Nama Santri</th>
+                    <th class="py-3.5 px-4">Tingkatan</th>
+                    <th class="py-3.5 px-4">Bacaan Terakhir</th>
+                    <th class="py-3.5 px-4">Kode Wali</th>
+                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${filtered.map((s, idx) => {
+                    const isHafidz = s.level === 'Hafidz & Hafidzah';
+                    return `
+                      <tr class="hover:bg-mint-50/40 transition-colors">
+                        <td class="py-3.5 px-4 font-extrabold text-slate-400">${idx + 1}</td>
+                        <td class="py-3.5 px-4">
+                          <div class="flex items-center gap-2.5">
+                            <span class="text-lg">${s.gender === 'P' ? '👧' : '👦'}</span>
+                            <span class="font-extrabold text-slate-800">${s.name}</span>
+                          </div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <span class="inline-block px-2.5 py-1 rounded-full text-xs font-extrabold ${isHafidz ? 'bg-pastelYellow-100 text-pastelYellow-600' : 'bg-skySoft-100 text-skySoft-600'}">
+                            ${isHafidz ? '📜 Hafidz & Hafidzah' : '🧒 Santri Kecil'}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-slate-600">${s.currentRead}</td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-black text-slate-700 tracking-wider border border-slate-200">
+                            ${s.pin}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <div class="inline-flex gap-1.5">
+                            <button onclick="openSantriModal('${s.id}')" title="Edit Data Santri"
+                              class="px-3 py-1.5 rounded-xl bg-skySoft-100 hover:bg-skySoft-200 text-skySoft-600 font-extrabold text-xs btn-bouncy">
+                              ✏️ Edit
+                            </button>
+                            <button onclick="deleteSantri('${s.id}')" title="Hapus Santri"
+                              class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs btn-bouncy">
+                              🗑️ Hapus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openSantriModal(santriId = null) {
+      const modal = document.getElementById('santri-modal');
+      const title = document.getElementById('santri-modal-title');
+      if (santriId) {
+        const s = appState.santriList.find(item => item.id === santriId);
+        if (!s) return;
+        title.textContent = 'Edit Data Santri';
+        document.getElementById('santri-id').value = s.id;
+        document.getElementById('santri-name').value = s.name;
+        document.getElementById('santri-gender').value = s.gender;
+        document.getElementById('santri-level').value = s.level;
+        document.getElementById('santri-current-read').value = s.currentRead;
+        document.getElementById('santri-pin').value = s.pin;
+      } else {
+        title.textContent = 'Tambah Santri Baru';
+        document.getElementById('santri-id').value = '';
+        document.getElementById('santri-name').value = '';
+        document.getElementById('santri-gender').value = 'L';
+        document.getElementById('santri-level').value = 'Santri Kecil';
+        document.getElementById('santri-current-read').value = 'Iqra 1 Hal. 1';
+        generateRandomPinInput();
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSantriModal() {
+      const modal = document.getElementById('santri-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function generateRandomPinInput() {
+      const randomPin = Math.floor(1000 + Math.random() * 9000).toString();
+      document.getElementById('santri-pin').value = randomPin;
+    }
+
+    function saveSantriForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('santri-id').value;
+      const name = document.getElementById('santri-name').value.trim();
+      const gender = document.getElementById('santri-gender').value;
+      const level = document.getElementById('santri-level').value;
+      const currentRead = document.getElementById('santri-current-read').value.trim() || 'Iqra 1';
+      const pin = document.getElementById('santri-pin').value.trim();
+
+      if (!name) return;
+
+      if (id) {
+        const idx = appState.santriList.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          appState.santriList[idx] = { ...appState.santriList[idx], name, gender, level, currentRead, pin };
+          showToast(`Data ${name} berhasil diperbarui! ✨`, 'success');
+        }
+      } else {
+        const newSantri = {
+          id: 'santri-' + Date.now(),
+          name,
+          gender,
+          level,
+          currentRead,
+          pin,
+        };
+        appState.santriList.push(newSantri);
+        showToast(`Santri baru "${name}" berhasil ditambahkan! 🌟`, 'success');
+      }
+
+      saveAppState(appState);
+      closeSantriModal();
+      render();
+    }
+
+    function deleteSantri(santriId) {
+      const santri = appState.santriList.find(s => s.id === santriId);
+      if (!santri) return;
+
+      showConfirmDialog(
+        'Hapus Data Santri?',
+        `Apakah Ustadzah Kakaci yakin ingin menghapus "${santri.name}" dari daftar santri TPQ Al-Furqon?`,
+        () => {
+          appState.santriList = appState.santriList.filter(s => s.id !== santriId);
+          saveAppState(appState);
+          showToast(`Data ${santri.name} telah dihapus.`, 'info');
+          render();
+        }
+      );
+    }
+
+    /* TAB 3C: PENGATURAN SANDI & BACKUP */
+    function renderAdminSettingsTab() {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Ubah Kata Sandi -->
+          <div class="card-soft p-6 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">🔐</span>
+              <h3 class="text-lg font-black text-slate-800 font-display">Ubah Kata Sandi Kakaci</h3>
+            </div>
+            <p class="text-sm font-semibold text-slate-500">Jaga kerahasiaan ruang kelola agar hanya Ustadzah Kakaci yang dapat mengubah data santri.</p>
+
+            <form onsubmit="changeAdminPassword(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-600 mb-1">Kata Sandi Baru</label>
+                <input type="text" id="new-admin-pass" required minlength="4" placeholder="Minimal 4 karakter..."
+                  class="w-full px-4 py-3 rounded-2xl border-2 border-mint-200 focus:border-mint-500 focus:outline-none font-bold text-slate-800" />
+              </div>
+              <button type="submit" class="w-full py-3 px-5 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-extrabold text-sm shadow-md btn-bouncy">
+                💾 Simpan Kata Sandi Baru
+              </button>
+            </form>
+          </div>
+
+          <!-- Backup & Ekspor Data -->
+          <div class="card-soft p-6 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">📦</span>
+              <h3 class="text-lg font-black text-slate-800 font-display">Cadangkan & Pulihkan Data</h3>
+            </div>
+            <p class="text-sm font-semibold text-slate-500">Unduh salinan data absensi & progres santri ke HP/Laptop sebagai cadangan aman.</p>
+
+            <div class="space-y-2.5">
+              <button onclick="exportBackupJSON()" class="w-full py-3 px-5 rounded-2xl bg-skySoft-500 hover:bg-skySoft-600 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 btn-bouncy">
+                <span>⬇️</span>
+                <span>Unduh File Cadangan (.JSON)</span>
+              </button>
+
+              <label class="w-full py-3 px-5 rounded-2xl bg-pastelYellow-100 hover:bg-pastelYellow-200 text-pastelYellow-600 border-2 border-pastelYellow-300 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer btn-bouncy">
+                <span>⬆️</span>
+                <span>Pulihkan dari File Cadangan</span>
+                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+              </label>
+
+              <button onclick="resetToDefault40()" class="w-full py-2.5 px-5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 btn-bouncy mt-2">
+                <span>🔄</span>
+                <span>Reset ke Data Awal 40 Santri</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeAdminPassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('new-admin-pass').value.trim();
+      if (newPass.length < 4) {
+        showToast('Kata sandi minimal 4 karakter ya Kakaci.', 'warning');
+        return;
+      }
+      appState.adminPassword = newPass;
+      saveAppState(appState);
+      document.getElementById('new-admin-pass').value = '';
+      showToast('Kata sandi Ustadzah Kakaci berhasil diperbarui! 🔐', 'success');
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_TPQ_AlFurqon_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File cadangan berhasil diunduh! 📦', 'success');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed.santriList && parsed.records) {
+            appState = parsed;
+            saveAppState(appState);
+            showToast('Data cadangan berhasil dipulihkan! 🌟', 'success');
+            render();
+          } else {
+            showToast('Format file cadangan tidak sesuai.', 'error');
+          }
+        } catch (err) {
+          showToast('Gagal membaca file cadangan.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDefault40() {
+      showConfirmDialog(
+        'Reset ke Data Awal 40 Santri?',
+        'Semua perubahan saat ini akan dikembalikan ke daftar awal 40 santri TPQ Al-Furqon beserta contoh riwayatnya.',
+        () => {
+          appState = createDefaultState();
+          saveAppState(appState);
+          showToast('Data berhasil dikembalikan ke 40 santri awal! 🌟', 'success');
+          render();
+        }
+      );
+    }
+
+    /*************************************************************************
+     * HALAMAN 4: PILIH SANTRI UNTUK PORTAL WALI SANTRI (MUDAH LEWAT HP)
+     *************************************************************************/
+    function renderWaliLogin() {
+      const filtered = appState.santriList.filter(s =>
+        s.name.toLowerCase().includes(uiState.searchQuery.toLowerCase()) ||
+        s.pin.includes(uiState.searchQuery.trim())
+      );
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div class="card-soft p-6 sm:p-8 text-center bg-gradient-to-br from-skySoft-50 via-white to-mint-50 border-skySoft-200">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-skySoft-100 border-2 border-skySoft-200 flex items-center justify-center text-3xl mb-3">
+              📱
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 font-display mb-2">Portal Wali Santri</h2>
+            <p class="text-slate-600 text-sm sm:text-base font-semibold max-w-xl mx-auto mb-5">
+              Ketik <strong>nama ananda</strong> atau <strong>kode unik 4-digit</strong> di bawah ini untuk melihat laporan kehadiran dan perkembangan mengaji dari Ustadzah Kakaci.
+            </p>
+
+            <div class="max-w-md mx-auto relative">
+              <span class="absolute left-4 top-3.5 text-xl">🔍</span>
+              <input type="text" value="${uiState.searchQuery}" oninput="updateSearch(this.value)"
+                placeholder="Ketik nama anak atau kode (cth: 1001)..."
+                class="w-full pl-12 pr-4 py-3.5 rounded-2xl border-2 border-skySoft-300 focus:border-skySoft-500 focus:outline-none text-base font-extrabold text-slate-800 bg-white shadow-xs" />
+            </div>
+          </div>
+
+          <!-- Daftar Kartu Nama Anak (Klik Langsung Masuk ke Halaman Anak Tersebut) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            ${filtered.map(s => {
+              const isHafidz = s.level === 'Hafidz & Hafidzah';
+              return `
+                <button onclick="openWaliSantriPortal('${s.id}')"
+                  class="card-soft p-4 text-left flex items-center justify-between gap-3 hover:border-skySoft-500 hover:bg-skySoft-50/40 transition-all btn-bouncy group">
+                  <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl ${s.gender === 'P' ? 'bg-pink-100' : 'bg-skySoft-100'} flex items-center justify-center text-2xl shrink-0">
+                      ${s.gender === 'P' ? '👧' : '👦'}
+                    </div>
+                    <div>
+                      <div class="font-black text-slate-800 text-base group-hover:text-skySoft-600 transition-colors">${s.name}</div>
+                      <span class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isHafidz ? 'bg-pastelYellow-100 text-pastelYellow-600' : 'bg-mint-100 text-mint-600'}">
+                        ${isHafidz ? '📜 Hafidz & Hafidzah' : '🧒 Santri Kecil'}
+                      </span>
+                    </div>
+                  </div>
+                  <span class="w-9 h-9 rounded-full bg-skySoft-100 text-skySoft-600 flex items-center justify-center font-black group-hover:translate-x-1 transition-transform">
+                    ➔
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="card-soft p-8 text-center text-slate-500 font-bold">
+              Nama atau kode santri tidak ditemukan. Silakan periksa kembali ejaan nama ananda ya Ayah/Bunda 🤲
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openWaliSantriPortal(santriId) {
+      uiState.selectedWaliSantriId = santriId;
+      uiState.waliHistoryPeriod = 'harian';
+      uiState.view = 'wali-portal';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /*************************************************************************
+     * HALAMAN 5: PORTAL KHUSUS ANAK (READ-ONLY UNTUK WALI SANTRI)
+     *************************************************************************/
+    function renderWaliPortal() {
+      const santri = appState.santriList.find(s => s.id === uiState.selectedWaliSantriId);
+      if (!santri) {
+        goHome();
+        return '';
+      }
+
+      const isHafidz = santri.level === 'Hafidz & Hafidzah';
+
+      // Kumpulkan seluruh riwayat tanggal milik anak ini saja (urut terbaru di atas)
+      const allDates = Object.keys(appState.records).sort((a, b) => b.localeCompare(a));
+      const childHistory = [];
+      allDates.forEach(dateKey => {
+        const rec = appState.records[dateKey]?.[santri.id];
+        if (rec && rec.status) {
+          childHistory.push({ date: dateKey, ...rec });
+        }
+      });
+
+      // Filter berdasarkan tab Harian (7 catatan terakhir), Mingguan (30 hari), atau Bulanan (semua/90 hari)
+      let filteredHistory = childHistory;
+      if (uiState.waliHistoryPeriod === 'harian') {
+        filteredHistory = childHistory.slice(0, 7);
+      } else if (uiState.waliHistoryPeriod === 'mingguan') {
+        filteredHistory = childHistory.slice(0, 14);
+      }
+
+      // Hitung rekap sesuai periode terpilih
+      let cHadir = 0, cSakit = 0, cIzin = 0, cAlpa = 0;
+      filteredHistory.forEach(item => {
+        if (item.status === 'Hadir') cHadir++;
+        else if (item.status === 'Sakit') cSakit++;
+        else if (item.status === 'Izin') cIzin++;
+        else if (item.status === 'Tidak Hadir') cAlpa++;
+      });
+
+      const totalRecorded = filteredHistory.length;
+      const pctHadir = totalRecorded > 0 ? Math.round((cHadir / totalRecorded) * 100) : 100;
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <!-- Kartu Profil Anak (Read-Only) -->
+          <div class="card-soft p-6 sm:p-8 bg-gradient-to-br from-mint-50 via-pastelYellow-50 to-skySoft-50 border-4 border-white shadow-xl">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl ${santri.gender === 'P' ? 'bg-pink-100 border-pink-200' : 'bg-skySoft-100 border-skySoft-200'} border-4 flex items-center justify-center text-4xl sm:text-5xl shadow-xs shrink-0">
+                ${santri.gender === 'P' ? '👧' : '👦'}
+              </div>
+              <div class="flex-1">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-mint-600 font-extrabold text-xs border border-mint-200 mb-2">
+                  <span>🔒</span>
+                  <span>Laporan Khusus Wali Santri (Mode Baca)</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-800 font-display mb-1">${santri.name}</h2>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
+                  <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold ${isHafidz ? 'bg-pastelYellow-200 text-pastelYellow-600' : 'bg-skySoft-100 text-skySoft-600'}">
+                    ${isHafidz ? '📜 Kategori: Hafidz & Hafidzah' : '🧒 Kategori: Santri Kecil'}
+                  </span>
+                  <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-mint-100 text-mint-600">
+                    📖 Posisi Bacaan: ${santri.currentRead}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Periode Kehadiran: Harian / Mingguan / Bulanan -->
+          <div class="card-soft p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg sm:text-xl font-black text-slate-800 font-display flex items-center gap-2">
+                  <span>📅</span>
+                  <span>Rekap Kehadiran Ananda</span>
+                </h3>
+                <p class="text-xs sm:text-sm font-semibold text-slate-500">Pilih tampilan riwayat harian, mingguan, atau bulanan</p>
+              </div>
+
+              <div class="inline-flex p-1.5 rounded-2xl bg-slate-100 self-start">
+                <button onclick="setWaliPeriod('harian')"
+                  class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${uiState.waliHistoryPeriod === 'harian' ? 'bg-mint-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                  Harian (7 Hari)
+                </button>
+                <button onclick="setWaliPeriod('mingguan')"
+                  class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${uiState.waliHistoryPeriod === 'mingguan' ? 'bg-skySoft-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                  Mingguan (2 Pekan)
+                </button>
+                <button onclick="setWaliPeriod('bulanan')"
+                  class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${uiState.waliHistoryPeriod === 'bulanan' ? 'bg-pastelYellow-500 text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                  Bulanan (Semua)
+                </button>
+              </div>
+            </div>
+
+            <!-- Kartu Statistik Kehadiran -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-gradient-to-br from-mint-500 to-mint-600 text-white text-center shadow-xs">
+                <div class="text-xs font-bold opacity-90">Keaktifan</div>
+                <div class="text-2xl font-black">${pctHadir}%</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-mint-50 border-2 border-mint-200 text-center">
+                <div class="text-xs font-extrabold text-mint-600">😊 Hadir</div>
+                <div class="text-2xl font-black text-mint-600">${cHadir}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-pastelYellow-50 border-2 border-pastelYellow-200 text-center">
+                <div class="text-xs font-extrabold text-pastelYellow-600">🤒 Sakit</div>
+                <div class="text-2xl font-black text-pastelYellow-600">${cSakit}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-skySoft-50 border-2 border-skySoft-200 text-center">
+                <div class="text-xs font-extrabold text-skySoft-600">✉️ Izin</div>
+                <div class="text-2xl font-black text-skySoft-600">${cIzin}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200 text-center">
+                <div class="text-xs font-extrabold text-rose-600">❌ Tidak Hadir</div>
+                <div class="text-2xl font-black text-rose-600">${cAlpa}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Catatan Perkembangan Bacaan & Hafalan dari Ustadzah Kakaci -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-lg sm:text-xl font-black text-slate-800 font-display flex items-center gap-2">
+                <span>📖</span>
+                <span>Catatan Bacaan & Hafalan dari Ustadzah Kakaci</span>
+              </h3>
+              <span class="text-xs font-extrabold text-slate-400">${filteredHistory.length} Catatan</span>
+            </div>
+
+            ${filteredHistory.length === 0 ? `
+              <div class="card-soft p-8 text-center text-slate-500 font-bold">
+                Belum ada catatan kehadiran & progres untuk ananda pada periode ini.
+              </div>
+            ` : filteredHistory.map(item => {
+              const statusBadge = {
+                'Hadir': 'bg-mint-100 text-mint-600 border-mint-200',
+                'Sakit': 'bg-pastelYellow-100 text-pastelYellow-600 border-pastelYellow-200',
+                'Izin': 'bg-skySoft-100 text-skySoft-600 border-skySoft-200',
+                'Tidak Hadir': 'bg-rose-100 text-rose-600 border-rose-200',
+              }[item.status] || 'bg-slate-100 text-slate-600';
+
+              const statusIcon = {
+                'Hadir': '😊',
+                'Sakit': '🤒',
+                'Izin': '✉️',
+                'Tidak Hadir': '❌',
+              }[item.status] || '📌';
+
+              return `
+                <div class="card-soft p-5 sm:p-6 space-y-4">
+                  <!-- Header Tanggal & Status -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-100">
+                    <div class="flex items-center gap-2">
+                      <span class="text-lg">🗓️</span>
+                      <span class="font-black text-slate-800 text-base">${formatTanggalIndo(item.date)}</span>
+                    </div>
+                    <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold border ${statusBadge}">
+                      ${statusIcon} ${item.status}
+                    </span>
+                  </div>
+
+                  ${item.status === 'Hadir' ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <!-- Kotak Progres Bacaan -->
+                      <div class="p-4 rounded-2xl bg-skySoft-50/70 border-2 border-skySoft-100 space-y-1.5">
+                        <div class="text-xs font-black text-skySoft-600 uppercase tracking-wide flex items-center gap-1.5">
+                          <span>📖</span>
+                          <span>Progres Bacaan</span>
+                        </div>
+                        <div class="text-base font-black text-slate-800">
+                          ${item.readBook || '-'} ${item.readPage ? `• ${item.readPage}` : ''}
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600 leading-relaxed">
+                          "${item.readNote || 'Alhamdulillah ananda mengikuti mengaji dengan baik.'}"
+                        </p>
+                      </div>
+
+                      <!-- Kotak Progres Hafalan Sesuai Tingkatan -->
+                      <div class="p-4 rounded-2xl bg-pastelYellow-50 border-2 border-pastelYellow-200 space-y-1.5">
+                        <div class="text-xs font-black text-pastelYellow-600 uppercase tracking-wide flex items-center gap-1.5">
+                          <span>${isHafidz ? '📜' : '🕌'}</span>
+                          <span>${isHafidz ? 'Progres Tahfidz (Hafidz/ah)' : 'Progres Hafalan Santri Kecil'}</span>
+                        </div>
+
+                        ${isHafidz ? `
+                          <div class="text-base font-black text-slate-800">
+                            ${item.juz || 'Juz 30'} • ${item.surahAyat || '-'}
+                          </div>
+                          <div class="text-xs font-bold text-slate-600">
+                            🎯 Target: <span class="text-slate-800">${item.targetTahfidz || '-'}</span>
+                          </div>
+                          <div class="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-white border border-pastelYellow-300 text-xs font-extrabold text-pastelYellow-600">
+                            Nilai: ${item.fluency || 'Lancar'}
+                          </div>
+                        ` : `
+                          <ul class="text-sm font-bold text-slate-700 space-y-1">
+                            <li>🌟 Surat Pendek: <span class="text-slate-900">${item.suratPendek || '-'}</span></li>
+                            <li>🤲 Doa Harian: <span class="text-slate-900">${item.doaHarian || '-'}</span></li>
+                            <li>💬 Hadits Pendek: <span class="text-slate-900">${item.haditsPendek || '-'}</span></li>
+                          </ul>
+                          <div class="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-white border border-pastelYellow-300 text-xs font-extrabold text-pastelYellow-600">
+                            Hasil: ${item.fluency || 'Lancar'}
+                          </div>
+                        `}
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-600">
+                      💬 Keterangan Ustadzah Kakaci: <strong class="text-slate-800">${item.readNote || 'Tidak masuk mengaji pada hari ini.'}</strong>
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setWaliPeriod(period) {
+      uiState.waliHistoryPeriod = period;
+      render();
+    }
+
+    /*************************************************************************
+     * FUNGSI RENDER UTAMA
+     *************************************************************************/
+    function render() {
+      renderHeaderActions();
+      const root = document.getElementById('app-root');
+
+      switch (uiState.view) {
+        case 'landing':
+          root.innerHTML = renderLanding();
+          break;
+        case 'admin-login':
+          root.innerHTML = renderAdminLogin();
+          break;
+        case 'admin-dashboard':
+          root.innerHTML = renderAdminDashboard();
+          break;
+        case 'wali-login':
+          root.innerHTML = renderWaliLogin();
+          break;
+        case 'wali-portal':
+          root.innerHTML = renderWaliPortal();
+          break;
+        default:
+          root.innerHTML = renderLanding();
+      }
+    }
+
+    // Inisialisasi tampilan saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
